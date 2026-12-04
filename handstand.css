@@ -1,0 +1,73 @@
+/* Handstand play — its own sheet so it layers on the v2 look without
+   touching styles.css. Same tokens, one weight for words, one grey, the
+   numbers face for the clock. The timer is the page's one raised panel. */
+
+.hs-page { display: block; }
+.hs-sec { margin-top: 30px; padding-top: 24px; border-top: 0.5px solid var(--sep); }
+.hs-sec:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
+.hs-h { display: flex; align-items: baseline; gap: 12px; font-size: 22px; line-height: 1.25; letter-spacing: -0.014em; text-wrap: balance; }
+.hs-n { font-family: var(--num); font-weight: 500; font-size: 28px; line-height: 1; color: var(--coral-ink); }
+.hs-dose { margin-top: 4px; font-size: 15px; color: var(--grey); font-family: var(--body); }
+.hs-p { margin-top: 12px; font-size: 17px; line-height: 1.47; color: var(--grey); text-wrap: pretty; }
+/* The approved copy's bold: carried as ink against the grey, as on the notes page. */
+.hs-p em { font-style: normal; color: var(--ink); }
+
+/* the demo: a plain box until he asks for it, so nothing loads from YouTube on its own */
+.hs-video {
+  margin: 20px calc(-1 * var(--gutter) + 8px) 0;
+  aspect-ratio: 16 / 9; border-radius: var(--r-surface); overflow: hidden; background: #000;
+}
+.hs-iframe { display: block; width: 100%; height: 100%; border: 0; }
+.hs-facade {
+  width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: radial-gradient(120% 90% at 50% 40%, #3a2c2e 0%, #140f10 100%); color: #F5EFEE;
+  transition: opacity 0.16s var(--ease);
+}
+.hs-facade:active { opacity: 0.75; }
+.hs-playdot { width: 64px; height: 64px; border-radius: 50%; background: var(--coral); color: var(--on-coral); display: grid; place-items: center; margin-bottom: 6px; }
+.hs-playdot svg { width: 26px; height: 26px; margin-left: 3px; }
+.hs-facade-t { font-size: 17px; }
+.hs-facade-s { font-size: 15px; color: #B4A6B3; }
+.hs-yt { margin-top: 14px; }
+
+/* the crawl timer */
+.hs-timer {
+  margin-top: 22px; padding: 20px 20px 18px;
+  background: var(--surface); box-shadow: var(--card-shadow); border-radius: var(--r-float);
+}
+.hs-clock { display: flex; align-items: baseline; gap: 8px; font-family: var(--num); font-weight: 500; font-variant-numeric: tabular-nums; }
+.hs-el { font-size: 44px; line-height: 1; }
+.hs-of { font-size: 22px; line-height: 1; color: var(--grey); }
+.hs-timer[data-phase="run"] .hs-el { color: var(--coral-ink); }
+.hs-bar { position: relative; height: 4px; margin-top: 14px; border-radius: 2px; background: var(--fill-2); overflow: hidden; }
+.hs-fill { position: absolute; inset: 0; background: var(--coral); transform-origin: 0 50%; transform: scaleX(0); transition: transform 0.2s linear; }
+.hs-bar i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--surface); }
+.hs-now { min-height: 0; margin-top: 14px; font-size: 22px; line-height: 1.3; letter-spacing: -0.014em; text-wrap: pretty; }
+.hs-now:empty { display: none; }
+.hs-timer[data-phase="paused"] .hs-now { color: var(--grey); }
+
+.hs-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.hs-btns .finishbtn { display: none; }
+.hs-btns .finishbtn.hs-reset { background: var(--fill); box-shadow: none; }
+.hs-timer[data-phase="idle"] .hs-go,
+.hs-timer[data-phase="done"] .hs-go { display: flex; grid-column: 1 / -1; }
+.hs-timer[data-phase="run"] .hs-pause,
+.hs-timer[data-phase="run"] .hs-reset,
+.hs-timer[data-phase="paused"] .hs-resume,
+.hs-timer[data-phase="paused"] .hs-reset { display: flex; }
+.hs-timer[data-phase="run"] .hs-pause { background: var(--fill); box-shadow: none; }
+
+.hs-cues { list-style: none; margin-top: 16px; }
+.hs-cues li { display: flex; gap: 12px; padding: 10px 0; border-top: 0.5px solid var(--sep); font-size: 15px; line-height: 1.4; color: var(--grey); transition: color 0.2s var(--ease); }
+.hs-ct { flex: none; width: 34px; font-family: var(--num); font-weight: 500; font-size: 17px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.hs-cues li.on { color: var(--ink); }
+.hs-cues li.on .hs-ct { color: var(--coral-ink); }
+.hs-cues li.past { color: var(--faint); }
+
+.hs-voice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; padding-top: 12px; border-top: 0.5px solid var(--sep); font-size: 15px; color: var(--grey); }
+.hs-voice .seg:disabled { opacity: 0.45; }
+
+/* Home: the fifth door rises with the others */
+body.arrive .door:nth-child(5) { animation-delay: 210ms; }
+
+@media (prefers-reduced-motion: reduce) { .hs-fill { transition: none; } }

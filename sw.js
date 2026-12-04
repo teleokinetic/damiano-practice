@@ -1,7 +1,7 @@
 /* Damiano — offline shell.
    Bump CACHE when shipping changes so clients pick up the new version. */
 
-const CACHE = 'damiano-v2.0.0';
+const CACHE = 'damiano-v2.1.0';
 // Critical shell is all-or-nothing; fonts/icons are best-effort so one
 // flaky request on gym wifi can't silently sink the whole update.
 const CRITICAL = [
@@ -15,6 +15,8 @@ const CRITICAL = [
   'video.js',
   'upload.js',
   'report.js',
+  'handstand.js',
+  'handstand.css',
   'manifest.webmanifest',
 ];
 const EXTRAS = [
@@ -23,6 +25,8 @@ const EXTRAS = [
   'icons/icon-180.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
+  // the crawl timer's bell track (1 MB): kept for offline, played from memory
+  'sounds/crawl-timer.mp3',
 ];
 
 // cache: 'reload' skips the browser's HTTP cache. GitHub Pages serves

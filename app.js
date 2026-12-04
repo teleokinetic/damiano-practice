@@ -10,7 +10,7 @@
 
 const STORE_KEY = 'damiano-state-v1';
 const V1_KEY = 'damiano-no-v1';        // read-only: migration source, never written
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
 
 let state = null;
 
@@ -1334,6 +1334,7 @@ function viewHome() {
       ${door('#/phrase', 'Daily Movement Phrase', phraseDone ? `${earMini()}Done today` : `Video · ${PHRASE_LENGTH}`, phraseDone)}
       ${door('#/run', 'Running + meditation', `Audio · ${fmtClock(AUDIO_TRACKS.run.dur)}`)}
       ${door('#/lesson', 'Connecting Pelvis and Head', 'Floor lesson · 22:44')}
+      ${typeof HandstandPlay !== 'undefined' ? door('#/handstand', 'Handstand play', 'Crawl + wall exits') : ''}
     </nav>`;
 }
 
@@ -2680,7 +2681,7 @@ function viewSlotEdit(dayId, slotId) {
 let lastView = null;
 let lastDepth = 0;
 let moveT = null;
-const DEPTH = { home: 0, strength: 1, notes: 1, phrase: 1, run: 1, lesson: 1, settings: 1, day: 2, import: 2, finish: 3, video: 3 };
+const DEPTH = { home: 0, strength: 1, notes: 1, phrase: 1, run: 1, lesson: 1, handstand: 1, settings: 1, day: 2, import: 2, finish: 3, video: 3 };
 function navMotion(from, to, fromDepth, toDepth) {
   if (!from || reducedMotion()) return null;
   if (to === 'day' && fromDepth < toDepth) return 'in';
@@ -2711,6 +2712,7 @@ function render() {
   const hash = location.hash || '#/';
   const parts = hash.replace(/^#\//, '').split('/');
   const view = parts[0] || 'home';
+  if (typeof HandstandPlay !== 'undefined') HandstandPlay.leave(view);
   const depth = view === 'notes' && parts[1] ? 2 : (DEPTH[view] != null ? DEPTH[view] : 0);
   const motion = navMotion(lastView, view, lastDepth, depth);
   lastView = view;
@@ -2729,6 +2731,7 @@ function render() {
   else if (parts[0] === 'phrase') html = viewPhrase();
   else if (parts[0] === 'run') html = viewRun();
   else if (parts[0] === 'lesson') html = viewLesson();
+  else if (parts[0] === 'handstand' && typeof HandstandPlay !== 'undefined') html = HandstandPlay.view();
   else if (parts[0] === 'notes' && parts[1]) html = viewNote(decodeURIComponent(parts[1]));
   else if (parts[0] === 'notes') html = viewNotes();
   else html = viewHome();
@@ -2750,6 +2753,7 @@ function render() {
   } else document.body.classList.remove('moving');
   if (parts[0] === 'video') wireVideoView();
   if (parts[0] === 'run') wireRunView();
+  if (parts[0] === 'handstand' && typeof HandstandPlay !== 'undefined') HandstandPlay.wire();
 }
 
 window.addEventListener('hashchange', render);
@@ -3206,7 +3210,8 @@ if ('serviceWorker' in navigator) {
     // Never pull the page out from under him: a running rest, the save
     // screen (its note isn't stored until Save), or a field being typed in.
     const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
-    if (rest.running || /^#\/finish\//.test(location.hash) || typing || mediaPlaying()) {
+    if (rest.running || /^#\/finish\//.test(location.hash) || typing || mediaPlaying() ||
+        (typeof HandstandPlay !== 'undefined' && HandstandPlay.busy())) {
       toast('Update ready — lands on next open');
       return;
     }

@@ -2,6 +2,14 @@
 
 Damiano's practice with Tanner: strength sessions now, with room for running and more later. Built on the Strength Rebuild app's engine and rest timer, with its own palette (sky, coral, oxblood, mauve, dark earth) and a maple-samara ornament. Static PWA with no build step, served by GitHub Pages.
 
+## Handstand play (v2.1, Dec 2026)
+
+`#/handstand`, Home's fifth door (*Handstand play · Crawl + wall exits*). Instructional only: nothing is logged, and `handstand.js` never reads or writes `damiano-state-v1`. Kept in its own `handstand.js` / `handstand.css` with three hooks in `app.js` (the route, the Home door, the update guard).
+
+- Tanner's approved copy: the bear-to-crab crawl, chest-to-wall exits, and the optional hold. No wall timer, no hold target.
+- **Crawl demo:** the unlisted upload `L78d2nFBWlw`, privacy-enhanced embed, loaded only on tap (nothing from YouTube before that), plus *Open in YouTube*. Opening it pauses the crawl timer; starting or resuming the timer closes it.
+- **Crawl timer (2:00):** starts on tap; pause, resume, reset. Cues at 0:30 / 1:00 / 1:30 on screen, with a bell at each and two at 2:00 (*Bell at each cue: On / Off*, On by default). No voice. The timer *is* `sounds/crawl-timer.mp3` (2:05 of silence with a bell made from sine waves; `sounds/make-crawl-timer.py` rebuilds it, then `ffmpeg -i track.wav -ac 1 -b:a 64k crawl-timer.mp3`), played from memory as a blob: the bells ring on time with the phone locked, like the running audio, and offline once cached. The clock reads the track's position; lock-screen pause/play are followed. Bell off, or the file unavailable: silent, on wall-clock time. Leaving the page or Reset stops it. An app update waits while the crawl runs or the demo is open.
+
 ## Look and motion (v2.0, Dec 2026)
 
 A redesign of how the app looks and moves. Every function, the storage key and the saved data are unchanged.
