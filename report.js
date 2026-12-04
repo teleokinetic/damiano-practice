@@ -135,9 +135,9 @@ function mountReport() {
     <path d="M12 8.6v3.6"/><path d="M12 14.6v.1" stroke-width="2.6"/></svg>`;
 
   const scrim = document.createElement('div');
-  scrim.className = 'rp-scrim hidden';
+  scrim.className = 'rp-scrim';
   const sheet = document.createElement('div');
-  sheet.className = 'rp-sheet hidden';
+  sheet.className = 'rp-sheet';
   sheet.setAttribute('role', 'dialog');
   sheet.setAttribute('aria-labelledby', 'rp-title');
   sheet.innerHTML = `
@@ -164,8 +164,11 @@ function mountReport() {
     reply: { title: 'Reply to Tanner', ph: 'Questions, or how it felt to try.' },
   };
   const open = (on, k, w) => {
-    sheet.classList.toggle('hidden', !on);
-    scrim.classList.toggle('hidden', !on);
+    // The sheet rises and drops away; it is never switched on or off in one frame.
+    sheet.classList.toggle('open', !!on);
+    scrim.classList.toggle('open', !!on);
+    sheet.setAttribute('aria-hidden', on ? 'false' : 'true');
+    if (!on && document.activeElement === ta) ta.blur();
     fab.setAttribute('aria-expanded', on && k !== 'reply' ? 'true' : 'false');
     if (on) {
       kind = k === 'reply' ? 'reply' : 'bug';
@@ -174,14 +177,14 @@ function mountReport() {
       where = w || reportWhere();
       sheet.querySelector('[data-rpwhere]').textContent = where;
       status.textContent = '';
-      setTimeout(() => ta.focus(), 30);
+      setTimeout(() => ta.focus(), 320);
     }
   };
-  fab.addEventListener('click', () => open(sheet.classList.contains('hidden'), 'bug'));
+  fab.addEventListener('click', () => open(!sheet.classList.contains('open'), 'bug'));
   // The notes pages' "Reply to Tanner" opens the same sheet, worded for a reply.
   window.openTannerSheet = (k, w) => open(true, k, w);
   scrim.addEventListener('click', () => open(false));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.classList.contains('hidden')) open(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('open')) open(false); });
   sheet.querySelector('[data-rp="cancel"]').addEventListener('click', () => open(false));
   sheet.querySelector('[data-rp="send"]').addEventListener('click', async (ev) => {
     const text = ta.value.trim();

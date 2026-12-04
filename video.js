@@ -123,10 +123,10 @@ function viewVideo(key, dayId) {
   const draft = vidDraft && vidDraft.key === key ? vidDraft : null;
 
   if (draft) return `
-    ${topbar(back)}
+    ${topbar(back, dayId ? 'Session' : 'Home')}
     <div class="vid">
       <div class="vid-k">Video for Tanner</div>
-      <div class="dayhead-name">${esc(lift.name)}</div>
+      <h1 class="title">${esc(lift.name)}</h1>
       <div class="vid-player">
         <video data-vidplay src="${draft.url}" playsinline controls preload="metadata"></video>
       </div>
@@ -160,20 +160,20 @@ function viewVideo(key, dayId) {
       ? `<a class="finishbtn solid ready" href="${back}">Back to ${dayId ? 'session' : 'home'}</a>`
       : busy ? '' : `<a class="vidbtn vid-leave" href="${back}">Leave it for now</a>`;
     return `
-    ${busy ? '<div class="topbar"></div>' : topbar(back)}
+    ${busy ? '<div class="topbar"></div>' : topbar(back, dayId ? 'Session' : 'Home')}
     <div class="vid ${busy ? 'vid-busy' : ''}">
       <div class="vid-k">Video for Tanner</div>
-      <div class="dayhead-name">${esc(lift.name)}</div>
+      <h1 class="title">${esc(lift.name)}</h1>
       <div class="vid-done" data-upstatus="${key}">${uploadStatusHTML(key)}</div>
       ${leave}
     </div>`;
   }
 
   return `
-    ${topbar(back)}
+    ${topbar(back, dayId ? 'Session' : 'Home')}
     <div class="vid">
       <div class="vid-k">Video for Tanner</div>
-      <div class="dayhead-name">${esc(lift.name)}</div>
+      <h1 class="title">${esc(lift.name)}</h1>
       <figure class="frame">
         <img src="${esc(lift.img)}" alt="Camera framing for the ${esc(lift.short)}" loading="eager" referrerpolicy="no-referrer">
         <figcaption><a href="${esc(lift.creditUrl)}" target="_blank" rel="noopener">Frame: ${esc(lift.credit)}</a></figcaption>

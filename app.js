@@ -10,7 +10,7 @@
 
 const STORE_KEY = 'damiano-state-v1';
 const V1_KEY = 'damiano-no-v1';        // read-only: migration source, never written
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '2.0.0';
 
 let state = null;
 
@@ -549,6 +549,7 @@ function toast(msg) {
     el = document.createElement('div');
     el.id = 'toast';
     document.body.appendChild(el);
+    el.getBoundingClientRect();   // so even the first toast drops in rather than appearing
   }
   el.textContent = msg;
   el.classList.add('show');
@@ -1228,10 +1229,15 @@ function icon(name, sw) {
 
 function topbar(backTo, backLabel) {
   const left = backTo
-    ? `<a class="backlink" href="${backTo}">${icon('back', 2.4)}${esc(backLabel || 'Back')}</a>`
-    : `<div class="wordmark">Damiano’s <span class="half">Practice</span></div>`;
-  const right = backTo ? '' : `<a class="gear" href="#/settings" aria-label="Settings">${icon('gear', 1.8)}</a>`;
+    ? `<a class="backlink" href="${backTo}">${icon('back', 2.2)}${esc(backLabel || 'Back')}</a>`
+    : `<div class="wordmark">Damiano’s Practice</div>`;
+  const right = backTo ? '' : `<a class="iconbtn gear" href="#/settings" aria-label="Settings">${icon('gear', 1.7)}</a>`;
   return `<div class="topbar ${backTo ? '' : 'home'}">${left}${right}</div>`;
+}
+
+// A page's title and, under it, one grey line.
+function pageHead(title, sub) {
+  return `<div class="pagehead"><h1 class="title">${esc(title)}</h1>${sub ? `<span class="title-sub">${esc(sub)}</span>` : ''}</div>`;
 }
 
 /* ---- home ----
@@ -1245,7 +1251,7 @@ function greetingHTML() {
   const weekday = now.toLocaleDateString(undefined, { weekday: 'long' });
   return `
     <div class="greet">
-      <h1 class="greet-hi">${esc(greeting())}, Damiano</h1>
+      <h1 class="greet-hi"><span>${esc(greeting())},</span> <span>Damiano</span></h1>
       <div class="greet-date">${esc(weekday)} · ${esc(fmtDate(now.getTime()))}</div>
     </div>`;
 }
@@ -1291,10 +1297,9 @@ function dayStatusHTML(day) {
   return last ? `<span>${esc(cap(relPhrase(sessionTs(last))))}</span>` : '';
 }
 
-/* Home: three doors under the greeting. Strength is the main one; the
-   Daily Movement Phrase and Running + meditation sit as two cards below.
-   Each door opens its own page; the Strength card opens the Strength page,
-   never the session itself. Sized to fit one screen. */
+/* Home: the greeting, one raised panel for Strength, and the other four
+   doors as plain rows under it. Each door opens its own page; the Strength
+   panel opens the Strength page, never the session itself. One screen. */
 
 // The phrase's one stored fact: the local date it was last marked done.
 function todayKey() {
@@ -1306,34 +1311,30 @@ function phraseDoneToday() { return state.phraseDone === todayKey(); }
 function viewHome() {
   const next = suggestedDay();
   const live = !!(next && state.active && state.active.dayId === next.id);
-  const arrow = `<span class="door-arrow">${icon('chev', 2.5)}</span>`;
   const strength = next ? `
-    <a class="upnext strength-door" href="#/strength">
-      ${barleySVG('barley door-orn')}
-      <span class="door-k">${live ? 'In progress' : 'Up next'} <b>${esc(dayLetter(next))}</b></span>
-      <span class="door-title">Strength</span>
-      <span class="upnext-go">Start Strength${icon('chev', 2.4)}</span>
+    <a class="hero" href="#/strength">
+      ${barleySVG('barley')}
+      <span class="hero-k ${live ? 'live' : ''}">${live ? 'In progress' : 'Up next'} <b>${esc(dayLetter(next))}</b></span>
+      <span class="hero-title">Strength</span>
+      <span class="hero-go">${live ? 'Continue Strength' : 'Start Strength'}</span>
     </a>` : '';
+  // The other four doors are plain rows: a name, and one grey line under it.
+  const door = (href, name, sub, on) => `
+    <a class="door" href="${href}">
+      <span class="door-name">${esc(name)}</span>
+      <span class="door-sub ${on ? 'on' : ''}">${sub}</span>
+    </a>`;
+  const phraseDone = phraseDoneToday();
   return `
     ${topbar()}
     ${greetingHTML()}
     ${strength}
-    ${notesDoorHTML(arrow)}
-    <a class="door" href="#/phrase">
-      <span class="door-tile phrase"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span>
-      <span class="door-body"><span class="door-name">Daily Movement Phrase</span>${phraseDoneToday() ? '<span class="door-done">Done today</span>' : ''}</span>
-      ${arrow}
-    </a>
-    <a class="door" href="#/run">
-      <span class="door-tile run">${icon('phones', 1.7)}</span>
-      <span class="door-body"><span class="door-name">Running + meditation</span></span>
-      ${arrow}
-    </a>
-    <a class="door" href="#/lesson">
-      <span class="door-tile lesson">${icon('lying', 1.7)}</span>
-      <span class="door-body"><span class="door-name">Connecting Pelvis and Head</span><span class="door-sub">Floor Lesson · 22:44</span></span>
-      ${arrow}
-    </a>`;
+    <nav class="doors">
+      ${notesDoorHTML(door)}
+      ${door('#/phrase', 'Daily Movement Phrase', phraseDone ? `${earMini()}Done today` : `Video · ${PHRASE_LENGTH}`, phraseDone)}
+      ${door('#/run', 'Running + meditation', `Audio · ${fmtClock(AUDIO_TRACKS.run.dur)}`)}
+      ${door('#/lesson', 'Connecting Pelvis and Head', 'Floor lesson · 22:44')}
+    </nav>`;
 }
 
 /* ---- notes from Tanner ----
@@ -1355,45 +1356,38 @@ function noteDate(n) {
 }
 function noteSummary(n) { return n.focus || (n.praise || []).join(' ') || ''; }
 
-function notesDoorHTML(arrow) {
+function notesDoorHTML(door) {
   const all = coachNotes();
   if (!all.length) return '';
   const unread = all.filter(noteUnread);
   const sub = unread.length
-    ? `<span class="door-done">${unread.length} new · ${esc(unread.map((n) => n.lift.split(' ')[0]).join(', '))}</span>`
-    : `<span class="door-sub">${esc(all[0].lift)} · ${esc(noteDate(all[0]))}</span>`;
-  return `
-    <a class="door" href="#/notes">
-      <span class="door-tile notes">${icon('notes', 1.8)}${unread.length ? '<span class="door-dot"></span>' : ''}</span>
-      <span class="door-body"><span class="door-name">Notes from Tanner</span>${sub}</span>
-      ${arrow}
-    </a>`;
+    ? `<i class="door-dot"></i>${unread.length} new · ${esc(unread.map((n) => n.lift.split(' ')[0]).join(', '))}`
+    : `${esc(all[0].lift)} · ${esc(noteDate(all[0]))}`;
+  return door('#/notes', 'Notes from Tanner', sub, unread.length > 0);
 }
 
 function viewNotes() {
   const all = coachNotes();
-  const head = `${topbar('#/', 'Home')}<div class="dayhead"><div class="dayhead-name">Notes</div></div>`;
+  const head = `${topbar('#/', 'Home')}${pageHead('Notes')}`;
   if (!all.length) return `${head}<p class="notes-empty">No notes yet.</p>`;
   const top = all[0];
   const latest = `
-    <div class="eyebrow notes-label">Latest</div>
     <a class="note-latest" href="#/notes/${esc(top.id)}">
       <span class="note-latest-top">
-        ${noteUnread(top) ? '<span class="note-new">New</span>' : '<span></span>'}
+        ${noteUnread(top) ? '<span class="note-new">New</span>' : '<span>Latest</span>'}
         <span class="note-date">${esc(noteDate(top))}</span>
       </span>
       <span class="note-latest-title">${esc(top.title)}</span>
       ${noteSummary(top) ? `<span class="note-latest-sum">${esc(noteSummary(top))}</span>` : ''}
-      <span class="note-read">Read notes${icon('chev', 2.4)}</span>
+      <span class="note-read">Read notes</span>
     </a>`;
   const rows = all.map((n) => `
     <a class="note-row" href="#/notes/${esc(n.id)}">
       <span class="note-row-name">${esc(n.lift)}</span>
       ${noteUnread(n) ? '<span class="note-unread" role="img" aria-label="New"></span>' : ''}
       <span class="note-date">${esc(noteDate(n))}</span>
-      ${icon('chev', 2.5)}
     </a>`).join('');
-  return `${head}${latest}<div class="eyebrow notes-label">By lift</div><div class="note-list">${rows}</div>`;
+  return `${head}${latest}<div class="note-list">${rows}</div>`;
 }
 
 function noteParasHTML(sec) {
@@ -1434,7 +1428,7 @@ function viewNote(id) {
   return `
     ${topbar('#/notes', 'Notes')}
     <div class="note-meta"><span class="note-date">${esc(noteDate(n))}</span> · from Tanner</div>
-    <div class="dayhead"><div class="dayhead-name">${esc(n.title)}</div></div>
+    ${pageHead(n.title)}
     ${hero}
     ${(n.points || []).map((s, i) => noteSectionHTML(s, i + 1)).join('')}
     ${(n.extras || []).map((s) => noteSectionHTML(s, 0)).join('')}
@@ -1447,7 +1441,7 @@ function viewNote(id) {
    other days as rows. */
 function viewStrength() {
   const next = suggestedDay();
-  const head = `${topbar('#/', 'Home')}<div class="dayhead"><div class="dayhead-name">Strength</div></div>`;
+  const head = `${topbar('#/', 'Home')}${pageHead('Strength')}`;
   if (!next) return head;
   const live = !!(state.active && state.active.dayId === next.id);
   const mins = typicalMinutes(next.id);
@@ -1459,20 +1453,22 @@ function viewStrength() {
     <a class="dayrow" href="#/day/${d.id}">
       ${dayMarkHTML(d)}
       <span class="dr-body"><span class="dr-name">${esc(d.name)}</span><span class="dr-sub">${esc(d.subtitle)}</span></span>
-      <span class="dr-when">${dayVideoDotHTML(d)}${dayStatusHTML(d)}</span>${icon('chev', 2.2)}
+      <span class="dr-when">${dayVideoDotHTML(d)}${dayStatusHTML(d)}</span>
     </a>`).join('');
   return `
     ${head}
     <a class="upnext" href="#/day/${next.id}">
-      <span class="upnext-top">${dayMarkHTML(next, 'lg')}
-        <span class="upnext-k ${live ? 'live' : ''}">${live ? 'In progress' : 'Up next'}</span></span>
+      <span class="upnext-top">
+        <span class="upnext-k ${live ? 'live' : ''}">${live ? 'In progress' : 'Up next'}</span>
+        ${dayMarkHTML(next, 'lg')}
+      </span>
       <span class="upnext-name">${esc(next.name)}</span>
       <span class="upnext-sub">${esc(next.subtitle)}</span>
       <span class="upnext-meta">${esc(meta.join(' · '))}</span>
       ${dayVideoTagHTML(next)}
-      <span class="upnext-go">${live ? 'Pick up where you left off' : `Start ${esc(next.name)}`}${icon('chev', 2.4)}</span>
+      <span class="upnext-go">${live ? 'Pick up where you left off' : `Start ${esc(next.name)}`}</span>
     </a>
-    ${others ? `<div class="group dayrows">${others}</div>` : ''}`;
+    ${others ? `<div class="dayrows">${others}</div>` : ''}`;
 }
 
 /* ---- daily movement phrase ----
@@ -1481,19 +1477,22 @@ function viewStrength() {
 
 const PHRASE_VIDEO = 'media/daily-phrase.mp4';
 const PHRASE_POSTER = 'media/daily-phrase-poster.jpg';
+const PHRASE_LENGTH = '1:37';
 
 function viewPhrase() {
   const done = phraseDoneToday();
   return `
     ${topbar('#/', 'Home')}
-    <div class="dayhead"><div class="dayhead-name">Daily Movement Phrase</div></div>
     <div class="phrase-page">
       <div class="phrase-stage">
         <div class="vid-player phrase-player">
           <video id="phrasevid" src="${PHRASE_VIDEO}" poster="${PHRASE_POSTER}" muted playsinline loop controls preload="metadata"></video>
           <button class="phrase-fs" data-action="phrase-fs" aria-label="Full screen">${icon('expand', 2.2)}</button>
         </div>
-        <p class="phrase-guide">First get familiar with the movements. Do a few rounds with the video, then try doing it without.</p>
+        <div>
+          <h1 class="title">Daily Movement Phrase</h1>
+          <p class="phrase-guide">First get familiar with the movements. Do a few rounds with the video, then try doing it without.</p>
+        </div>
       </div>
       <button class="finishbtn phrase-done ${done ? 'is-done' : ''}" data-action="phrase-done">${done ? `${earMini()}Done today` : 'Done for today'}</button>
     </div>`;
@@ -1596,6 +1595,7 @@ function syncRunUI() {
   const box = $('.audio-card');
   if (!box) return;
   const key = box.getAttribute('data-track') || 'run';
+  box.classList.toggle('playing', key === runTrack && !a.paused);
   const btn = box.querySelector('[data-action="run-play"]');
   // The other track is playing: this card waits, paused, at its own place.
   if (key !== runTrack) {
@@ -1636,20 +1636,21 @@ function audioPageHTML(key, heading, guide) {
   const live = runTrack === key && !a.paused;
   return `
     ${topbar('#/', 'Home')}
-    <div class="dayhead"><div class="dayhead-name">${esc(heading)}</div></div>
-    <div class="audio-card" data-track="${key}">
-      <div class="audio-top">
-        <button class="audio-play" data-action="run-play" data-track="${key}" aria-label="${live ? 'Pause' : 'Play'}">${live ? PAUSE_GLYPH : PLAY_GLYPH}</button>
-        <div class="audio-name">${esc(AUDIO_TRACKS[key].title)}</div>
-      </div>
+    <div class="audio-card ${live ? 'playing' : ''}" data-track="${key}">
       <div>
+        <div class="eyebrow">${esc(heading)}</div>
+        <h1 class="audio-name">${esc(AUDIO_TRACKS[key].title)}</h1>
+        ${guide ? `<p class="audio-guide">${esc(guide)}</p>` : ''}
+      </div>
+      <div class="audio-art">${barleySVG('barley')}</div>
+      <div class="audio-ctl">
         <div class="scrub" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
           <span class="scrub-fill"></span><span class="scrub-knob"></span>
         </div>
         <div class="scrub-times"><span data-t="el">0:00</span><span data-t="left">−0:00</span></div>
+        <button class="audio-play" data-action="run-play" data-track="${key}" aria-label="${live ? 'Pause' : 'Play'}">${live ? PAUSE_GLYPH : PLAY_GLYPH}</button>
       </div>
-    </div>
-    ${guide ? `<p class="audio-guide">${esc(guide)}</p>` : ''}`;
+    </div>`;
 }
 
 function viewRun() {
@@ -1661,10 +1662,13 @@ function viewLesson() {
   if (runAudio && !runAudio.paused) runAudio.pause();
   return `
     ${topbar('#/', 'Home')}
-    <div class="dayhead"><div class="dayhead-name">Lesson</div></div>
     <div class="lesson-card">
-      <a class="audio-name" href="https://www.youtube.com/watch?v=uyz7yi_4Cqw" target="_blank" rel="noopener noreferrer">Connecting Pelvis and Head</a>
       <iframe class="lesson-video" src="https://www.youtube-nocookie.com/embed/uyz7yi_4Cqw" title="Connecting Pelvis and Head" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      <div>
+        <div class="eyebrow">Floor lesson · 22:44</div>
+        <h1 class="title">Connecting Pelvis and Head</h1>
+      </div>
+      <a class="lesson-link" href="https://www.youtube.com/watch?v=uyz7yi_4Cqw" target="_blank" rel="noopener noreferrer">Open in YouTube${icon('out', 2)}</a>
     </div>`;
 }
 
@@ -1787,59 +1791,16 @@ function weekStripHTML(st) {
     </div>`;
 }
 
-/* ---- greeting splash ----
-   At launch the greeting gets the whole screen for a moment: the barley
-   draws itself, the words rise, then they glide up into the home greeting
-   and the page settles in under them. Tap to skip. Once per launch, from
-   home only, never under reduced motion. */
+/* ---- arriving ----
+   Once per launch, on Home: the greeting, the Strength panel and the doors
+   rise into place 30 ms apart, and the samara falls into its corner. All
+   still inside a second, nothing to wait for or skip. Never under reduced
+   motion. */
 
-let splashTimer = null;
-function showSplash() {
+function playArrival() {
   if (reducedMotion()) return;
-  const target = $('.greet-hi');
-  if (!target) return;
-  const old = $('.splash');
-  if (old) old.remove();
-  const now = new Date();
-  const weekday = now.toLocaleDateString(undefined, { weekday: 'long' });
-  const el = document.createElement('div');
-  el.className = 'splash';
-  el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = `
-    <div class="splash-inner">
-      ${barleySVG('barley grow')}
-      <div class="splash-hi">${esc(greeting())}, Damiano</div>
-      <div class="splash-date">${esc(weekday)} · ${esc(fmtDate(now.getTime()))}</div>
-    </div>`;
-  document.body.appendChild(el);
-  document.body.classList.add('splashing');
-  let settled = false;
-  const settle = () => {
-    if (settled) return;
-    settled = true;
-    clearTimeout(splashTimer);
-    const words = el.querySelector('.splash-hi');
-    const to = $('.greet-hi');
-    // A tap mid-rise would measure the words part-way up; finish the rise first.
-    words.style.animation = 'none';
-    words.style.opacity = '1';
-    if (to) {
-      const a = words.getBoundingClientRect();
-      const b = to.getBoundingClientRect();
-      words.style.transform = `translate(${(b.left - a.left).toFixed(1)}px, ${(b.top - a.top).toFixed(1)}px)`;
-    }
-    el.classList.add('settling');
-    document.body.classList.remove('splashing');
-    document.body.classList.add('settle-in');
-    setTimeout(() => {
-      el.remove();
-      document.body.classList.remove('settle-in');
-    }, 760);
-  };
-  el.addEventListener('click', settle);
-  // Leaving home mid-splash (a tap can't, but a resume link could) settles too.
-  window.addEventListener('hashchange', settle, { once: true });
-  splashTimer = setTimeout(settle, 2100);
+  document.body.classList.add('arrive');
+  setTimeout(() => document.body.classList.remove('arrive'), 1200);
 }
 
 /* ---- progression: home entry row + the page ---- */
@@ -2140,12 +2101,62 @@ function slotCardHTML(day, slot, onMat) {
   const a = state.active && state.active.dayId === day.id ? state.active.entries[slot.id] : null;
   const note = a && a.note ? a.note : '';
   const done = !!(a && a.done);
-  // On a mat the tag above already says who's paired; the per-card note
-  // is only for pair members that sit apart in the list.
-  const partners = onMat ? [] : pairPartners(day, slot);
-  const pairNote = partners.length
-    ? `<div class="pair-note">Pair with ${esc(pairNames(day, slot))} — ${partners.length > 1 ? 'cycle through' : 'alternate sets'}</div>`
-    : '';
+  const hasMenu = slot.menu && slot.menu.length;
+  const hasRungs = Array.isArray(slot.rungs) && slot.rungs.length;
+  const sub = [esc(slot.target || '')];
+  if (hasMenu) sub.push(`${slot.menu.length} options`);
+  if (slot.cut) sub.push(slot.cut === 1 ? 'cut first' : 'cut next');
+  // On a mat the line above already says who's paired; a pair member that
+  // sits apart in the list says it on its own second line.
+  if (!onMat && pairPartners(day, slot).length) sub.push(`with ${esc(pairNames(day, slot))}`);
+  const val = slot.track || hasRungs
+    ? `<button class="chip" data-action="expand" data-slot="${slot.id}" aria-label="Adjust">${valInnerHTML(day.id, slot)}</button>` : '';
+  return `
+    <div class="slot ${done ? 'done' : ''} ${note.trim() ? 'has-note' : ''}" data-slotcard="${slot.id}">
+      <div class="slot-row">
+        ${ringHTML(slot, a)}
+        <button class="slot-main" data-action="expand" data-slot="${slot.id}" aria-haspopup="dialog">
+          <span class="slot-name">${esc(slot.name)}<i class="note-dot" aria-label="has a note"></i></span>
+          <span class="slot-sub">${sub.filter(Boolean).join(' · ')}</span>
+        </button>
+        ${videoChipHTML(day, slot)}
+        ${val}
+      </div>
+    </div>`;
+}
+
+/* The lift's sheet: everything about one lift that isn't its one line.
+   What Tanner said about it (cue, warm-up, technique note), the filming
+   request, today's numbers, the sets banked so far, a note, and a Log
+   button that does exactly what the ring does. A finished lift shows its
+   sets and nothing to adjust, as before. */
+function liftSheetHTML(day, slot) {
+  const a = state.active && state.active.dayId === day.id ? state.active.entries[slot.id] : null;
+  const note = a && a.note ? a.note : '';
+  const done = !!(a && a.done);
+  const total = setTarget(slot);
+  const banked = done ? total : Math.min((a && a.sets) || 0, Math.max(0, total - 1));
+  const sub = [esc(slot.target || '')];
+  if (slot.cut) sub.push(slot.cut === 1 ? 'cut first' : 'cut next');
+  if (total) sub.push(`rest ${fmtMMSS(slot.rest === 'heavy' ? state.settings.restHeavy : pairRestSec(day, slot))}`);
+
+  const words = [];
+  const partners = pairPartners(day, slot);
+  if (partners.length) words.push(`<p class="ls-line">Pair with ${esc(pairNames(day, slot))} — ${partners.length > 1 ? 'cycle through' : 'alternate sets'}</p>`);
+  if (slot.cue) words.push(`<p class="ls-cue">${esc(slot.cue)}</p>`);
+  if (slot.warmup) words.push(`<p class="ls-line"><b>Warm-up</b> ${esc(slot.warmup)}</p>`);
+  const tech = TECHNIQUE_NOTES[slug(slot.name)];
+  if (tech) words.push(`<div class="ls-coach"><span>Technique note</span><p>${esc(tech)}</p></div>`);
+
+  let film = '';
+  if (slot.video && VIDEO_LIFTS[slot.video]) {
+    const r = videoReq(slot.video);
+    if (r && r.status !== 'received') {
+      const sent = videoIsSending(slot.video);
+      film = `<a class="ls-film ${sent ? 'sent' : ''}" href="#/video/${slot.video}/${day.id}">${icon('camera', 2)}${sent ? 'Video sending' : 'Film this set for Tanner'}${icon('chev', 2.2)}</a>`;
+    }
+  }
+
   const hasMenu = slot.menu && slot.menu.length;
   const menu = hasMenu
     ? `<ul class="menu">${slot.menu.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : '';
@@ -2154,64 +2165,134 @@ function slotCardHTML(day, slot, onMat) {
   const rungs = hasRungs
     ? `<div class="rungs">${slot.rungs.map((rn) =>
         `<button class="rung ${rn === effRung ? 'now' : ''}" data-action="rung" data-slot="${slot.id}" data-rung="${esc(rn)}">${esc(rn)}</button>`).join('')}</div>` : '';
-  const warmup = slot.warmup
-    ? `<div class="warmup"><span class="warmup-tag">Warm-up</span> ${esc(slot.warmup)}</div>` : '';
+
   let steppers = '';
-  if (slot.track) {
+  if (slot.track && !done) {
     const w = effectiveWeight(day.id, slot);
     const r = slot.reps ? effectiveReps(day.id, slot) : null;
-    const weightRow = `
-        <button class="step" data-action="step" data-slot="${slot.id}" data-d="-5">−5</button>
-        <input class="chip-input" type="number" inputmode="decimal" step="any"
-               data-action="weight" data-slot="${slot.id}" value="${w === '' || w == null ? '' : esc(String(w))}">
-        <button class="step" data-action="step" data-slot="${slot.id}" data-d="5">+5</button>`;
     const ir = effectiveRir(day.id, slot);
-    const rirRow = `<div class="edit-row"><span class="edit-tag">RIR</span>
-          <button class="step" data-action="irstep" data-slot="${slot.id}" data-d="-1">−1</button>
-          <input class="chip-input" type="number" inputmode="numeric"
-                 data-action="rir" data-slot="${slot.id}" value="${ir === '' || ir == null ? '' : esc(String(ir))}">
-          <button class="step" data-action="irstep" data-slot="${slot.id}" data-d="1">+1</button>
-        </div>`;
-    steppers = `
-      <div class="chip-edit stacked" data-edit="${slot.id}">
-        ${slot.bw ? '' : `<div class="edit-row"><span class="edit-tag">${slot.added ? '+' + esc(state.settings.unit) : esc(state.settings.unit)}</span>${weightRow}</div>`}
-        ${slot.reps ? `<div class="edit-row"><span class="edit-tag">reps</span>
-          <button class="step" data-action="rstep" data-slot="${slot.id}" data-d="-1">−1</button>
-          <input class="chip-input" type="number" inputmode="numeric"
-                 data-action="reps" data-slot="${slot.id}" value="${r === '' || r == null ? '' : esc(String(r))}">
-          <button class="step" data-action="rstep" data-slot="${slot.id}" data-d="1">+1</button>
-        </div>` : ''}
-        ${rirRow}
-        ${setLogHTML(slot.id, a)}
-      </div>`;
+    const row = (tag, minus, input, plus) => `<div class="edit-row"><span class="edit-tag">${tag}</span>${minus}${input}${plus}</div>`;
+    const stepBtn = (action, d, label) => `<button class="step" data-action="${action}" data-slot="${slot.id}" data-d="${d}">${label}</button>`;
+    const weightRow = slot.bw ? '' : row(slot.added ? '+' + esc(state.settings.unit) : esc(state.settings.unit),
+      stepBtn('step', -5, '−5'),
+      `<input class="chip-input" type="number" inputmode="decimal" step="any" aria-label="Load"
+             data-action="weight" data-slot="${slot.id}" value="${w === '' || w == null ? '' : esc(String(w))}">`,
+      stepBtn('step', 5, '+5'));
+    const repsRow = slot.reps ? row('reps',
+      stepBtn('rstep', -1, '−1'),
+      `<input class="chip-input" type="number" inputmode="numeric" aria-label="Reps"
+             data-action="reps" data-slot="${slot.id}" value="${r === '' || r == null ? '' : esc(String(r))}">`,
+      stepBtn('rstep', 1, '+1')) : '';
+    const rirRow = row('RIR',
+      stepBtn('irstep', -1, '−1'),
+      `<input class="chip-input" type="number" inputmode="numeric" aria-label="Reps in reserve"
+             data-action="rir" data-slot="${slot.id}" value="${ir === '' || ir == null ? '' : esc(String(ir))}">`,
+      stepBtn('irstep', 1, '+1'));
+    steppers = `<div class="chip-edit" data-edit="${slot.id}">${weightRow}${repsRow}${rirRow}</div>`;
   }
-  const sub = [esc(slot.target || '')];
-  if (hasMenu) sub.push(`${slot.menu.length} options`);
-  if (slot.cut) sub.push(slot.cut === 1 ? 'cut first' : 'cut next');
-  const val = slot.track || hasRungs
-    ? `<button class="chip" data-action="expand" data-slot="${slot.id}" aria-label="Adjust">${valInnerHTML(day.id, slot)}</button>` : '';
+  const noteEdit = done ? '' : `
+      <div class="note-edit" data-noteedit="${slot.id}">
+        <textarea rows="2" data-action="notetext" data-slot="${slot.id}" placeholder="Note for today">${esc(note)}</textarea>
+      </div>`;
+  let act;
+  if (done) act = `<button class="discardbtn" data-action="log-set" data-slot="${slot.id}">${total ? 'Clear these sets' : 'Mark not done'}</button>`;
+  else act = `<button class="finishbtn solid" data-action="log-set" data-slot="${slot.id}">${total ? `Log set ${banked + 1} of ${total}` : 'Mark done'}</button>`;
+
   return `
-    <div class="slot ${done ? 'done' : ''} ${note.trim() ? 'has-note' : ''}" data-slotcard="${slot.id}">
-      <div class="slot-row">
-        ${ringHTML(slot, a)}
-        <button class="slot-main" data-action="expand" data-slot="${slot.id}" aria-expanded="false">
-          <span class="slot-name">${esc(slot.name)}<i class="note-dot" aria-label="has a note"></i></span>
-          <span class="slot-sub">${sub.filter(Boolean).join(' · ')}</span>
-        </button>
-        ${videoChipHTML(day, slot)}
-        ${val}
-      </div>
-      ${pairNote}
-      ${slot.cue ? `<div class="slot-cue">${esc(slot.cue)}</div>` : ''}
-      ${TECHNIQUE_NOTES[slug(slot.name)] ? `<details class="technique-note"><summary class="technique-label"><span>Technique note</span>${icon('chev', 2.2)}</summary><p>${esc(TECHNIQUE_NOTES[slug(slot.name)])}</p></details>` : ''}
-      <div class="slot-drawer hidden" data-drawer="${slot.id}">
-        ${warmup}${rungs}${menu}${steppers}
-        <div class="note-edit" data-noteedit="${slot.id}">
-          <textarea rows="2" data-action="notetext" data-slot="${slot.id}"
-            placeholder="Note for today">${esc(note)}</textarea>
+    <div class="sheet-grab" data-grab></div>
+    <div class="sheet-body" data-drawer="${slot.id}">
+      <div class="ls-head" data-grab>
+        <div class="ls-title">
+          <div class="ls-name" id="ls-name">${esc(slot.name)}</div>
+          <div class="ls-sub">${sub.filter(Boolean).join(' · ')}</div>
         </div>
+        <button class="iconbtn" data-action="sheet-close" aria-label="Close">${icon('close', 2.2)}</button>
       </div>
+      ${words.length ? `<div class="ls-words">${words.join('')}</div>` : ''}
+      ${film}${rungs}${menu}${steppers}
+      ${setLogHTML(slot.id, a)}
+      ${noteEdit}
+      ${act}
     </div>`;
+}
+
+let liftSheet = null;      // the slot whose sheet is open
+let sheetT = null;
+
+function sheetHost() {
+  let h = $('#sheethost');
+  if (h) return h;
+  h = document.createElement('div');
+  h.id = 'sheethost';
+  h.innerHTML = '<div class="scrim" data-action="sheet-close"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ls-name"></div>';
+  document.body.appendChild(h);
+  // Drag the top of the sheet down to put it away.
+  const sheet = h.querySelector('.sheet');
+  let y0 = null, dy = 0, t0 = 0;
+  sheet.addEventListener('pointerdown', (ev) => {
+    if (!ev.target.closest('[data-grab]') || ev.target.closest('button, a, input, textarea')) return;
+    y0 = ev.clientY; dy = 0; t0 = ev.timeStamp;
+    try { sheet.setPointerCapture(ev.pointerId); } catch (e) {}
+  });
+  sheet.addEventListener('pointermove', (ev) => {
+    if (y0 == null) return;
+    dy = Math.max(0, ev.clientY - y0);
+    if (dy > 4) { sheet.classList.add('dragging'); sheet.style.transform = `translateY(${dy}px)`; }
+  });
+  const end = (ev) => {
+    if (y0 == null) return;
+    const speed = dy / Math.max(1, ev.timeStamp - t0);
+    y0 = null;
+    sheet.classList.remove('dragging');
+    sheet.style.transform = '';
+    if (dy > 110 || (dy > 30 && speed > 0.5)) closeLiftSheet();
+    dy = 0;
+  };
+  sheet.addEventListener('pointerup', end);
+  sheet.addEventListener('pointercancel', end);
+  return h;
+}
+
+function openLiftSheet(slotId) {
+  const day = findDay(currentDayId());
+  const slot = findSlot(day, slotId);
+  if (!slot) return;
+  const h = sheetHost();
+  clearTimeout(sheetT);
+  const sheet = h.querySelector('.sheet');
+  sheet.innerHTML = liftSheetHTML(day, slot);
+  sheet.style.transform = '';
+  liftSheet = slotId;
+  h.getBoundingClientRect();
+  h.classList.add('open');
+  document.documentElement.classList.add('sheet-open');
+  touchSlot(slotId);
+}
+
+function closeLiftSheet(atOnce) {
+  const h = $('#sheethost');
+  if (!h || !h.classList.contains('open')) return;
+  liftSheet = null;
+  const el = document.activeElement;
+  if (el && h.contains(el) && el.blur) el.blur();
+  h.classList.remove('open');
+  document.documentElement.classList.remove('sheet-open');
+  clearTimeout(sheetT);
+  const clear = () => { if (!h.classList.contains('open')) h.querySelector('.sheet').innerHTML = ''; };
+  if (atOnce || reducedMotion()) clear(); else sheetT = setTimeout(clear, 460);
+}
+
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLiftSheet(); });
+
+// The keyboard's height, so a sheet stands on top of it instead of under it.
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const setKb = () => {
+    const h = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    document.documentElement.style.setProperty('--kb', (h > 80 ? Math.round(h) : 0) + 'px');
+  };
+  vv.addEventListener('resize', setKb);
+  vv.addEventListener('scroll', setKb);
 }
 
 // The row's number: weight (and reps), or today's rung on a ladder.
@@ -2258,26 +2339,63 @@ function restDockHTML() {
       </div>`;
   }
   if (rest.done) {
-    return `<button class="rest-done" data-action="rest-ack">Rest done</button>`;
+    return `<button class="rest-done settled" data-action="rest-ack">Rest done</button>`;
   }
-  // Inside a pair the suggested normal button says who's paired, and a
-  // group with its own rest (pairRest) lends the button that duration.
+  // Once a lift is touched, coral moves to the tier that lift declares, and
+  // a group with its own rest (pairRest) lends the button that duration.
   const hint = restHint();
-  const day = findDay(currentDayId());
-  const hintSlot = hint && day ? findSlot(day, currentSlotId) : null;
-  const pairFor = hintSlot ? pairNames(day, hintSlot) : '';
   const btn = (tier, sec) => {
     const suggested = hint && hint.tier === tier;
     const cls = 'restbtn' + (hint ? (suggested ? '' : ' quiet') : (tier === 'heavy' ? ' heavy' : ''));
-    const tag = '';   // the brass alone says which tier fits; no caption
-    return `<button class="${cls}" data-action="rest" data-tier="${tier}"><span class="restbtn-k">Rest</span><span class="restbtn-t">${fmtMMSS(sec)}</span>${tag}</button>`;
+    return `<button class="${cls}" data-action="rest" data-tier="${tier}"><span class="restbtn-k">Rest</span><span class="restbtn-t">${fmtMMSS(sec)}</span></button>`;
   };
   return `<div class="rest-idle">${btn('normal', normalRestSec())}${btn('heavy', h)}</div>`;
 }
 
+// The dock's three states (the two timers, the running clock, Rest done)
+// cross-fade: the old one fades under the new one. The same state drawn
+// again is patched in place, so a colour change eases instead of cutting.
+function dockKind() { return rest.running ? 'run' : rest.done ? 'done' : 'idle'; }
 function renderRestDock() {
   const dock = $('#restdock');
-  if (dock) dock.innerHTML = restDockHTML();
+  if (!dock) return;
+  const kind = dockKind();
+  const prev = dock.getAttribute('data-kind');
+  const html = restDockHTML();
+  dock.setAttribute('data-kind', kind);
+  dock.querySelectorAll('.rest-ghost').forEach((n) => n.remove());
+  const old = dock.firstElementChild;
+  if (!old || !prev || reducedMotion()) { dock.innerHTML = html; return; }
+  if (prev === kind) {
+    if (kind === 'idle') {
+      // same two buttons: move the colour and the time, keep the elements
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      const now = tmp.querySelectorAll('.restbtn');
+      old.querySelectorAll('.restbtn').forEach((b, i) => {
+        if (!now[i]) return;
+        b.className = now[i].className;
+        b.querySelector('.restbtn-t').textContent = now[i].querySelector('.restbtn-t').textContent;
+      });
+    } else dock.innerHTML = html;
+    return;
+  }
+  old.classList.add('rest-ghost');
+  old.classList.remove('rest-arrive', 'pop', 'settled');
+  old.setAttribute('aria-hidden', 'true');
+  old.removeAttribute('data-action');
+  old.querySelectorAll('[data-action], [data-rest-time], [data-rest-fill]').forEach((n) => {
+    n.removeAttribute('data-action'); n.removeAttribute('data-rest-time'); n.removeAttribute('data-rest-fill');
+  });
+  setTimeout(() => old.remove(), 200);
+  dock.insertAdjacentHTML('beforeend', html);
+  const fresh = dock.lastElementChild;
+  fresh.classList.add('rest-arrive');
+  if (kind === 'done') {
+    fresh.classList.add('pop');
+    fresh.classList.remove('settled');
+    setTimeout(() => { if (fresh.isConnected) { fresh.classList.remove('rest-arrive', 'pop'); fresh.classList.add('settled'); } }, 520);
+  }
 }
 function updateRestTime(left) {
   const t = $('[data-rest-time]');
@@ -2332,32 +2450,35 @@ function viewDay(dayId) {
   const a = state.active && state.active.dayId === dayId ? state.active : null;
   const allDone = !!a && day.slots.every((s) => a.entries[s.id] && a.entries[s.id].done);
   return `
-    ${topbar('#/strength')}
-    <div class="dayhead">
-      <div class="dayhead-name">${esc(day.name)}</div>
-      <div class="dayhead-sub">${esc(day.subtitle)}</div>
-    </div>
-    <div class="dock">
-      ${trailHTML(day)}
-      <div id="restdock" class="restdock">${restDockHTML()}</div>
-    </div>
+    ${topbar('#/strength', 'Strength')}
+    ${pageHead(day.name, day.subtitle)}
     <div class="slots">${slotsHTML(day)}</div>
-    <button class="finishbtn ${allDone ? 'ready' : ''}" data-action="finish" data-day="${day.id}">Finish session</button>
-    <button class="discardbtn ${a ? '' : 'off'}" data-action="discard" data-day="${day.id}">Discard session</button>`;
+    <div class="daybtns">
+      <button class="finishbtn ${allDone ? 'ready' : ''}" data-action="finish" data-day="${day.id}">Finish session</button>
+      <button class="discardbtn ${a ? '' : 'off'}" data-action="discard" data-day="${day.id}">Discard session</button>
+    </div>`;
 }
 
-// A few brass kernels scatter off a ring the moment its exercise is done.
-function kernelBurst(ringEl) {
-  if (!ringEl || reducedMotion()) return;
-  const row = ringEl.closest('.slot-row');
-  if (!row) return;
-  const b = document.createElement('span');
-  b.className = 'burst';
-  b.style.left = (ringEl.offsetLeft + ringEl.offsetWidth / 2) + 'px';
-  b.style.top = (ringEl.offsetTop + ringEl.offsetHeight / 2) + 'px';
-  b.innerHTML = [0, 1, 2, 3, 4, 5].map((i) => `<i style="--a:${i * 60 + 12}deg;--d:${i * 18}ms"></i>`).join('');
-  row.appendChild(b);
-  setTimeout(() => b.remove(), 1000);
+// The rest dock floats at the thumb, outside the page, so it stays put
+// while the session rises, scrolls, or sits under a sheet.
+function dockHost() {
+  let h = $('#dockhost');
+  if (!h) { h = document.createElement('div'); h.id = 'dockhost'; document.body.appendChild(h); }
+  return h;
+}
+let dockT = null;
+function renderDock(view, dayId) {
+  const h = dockHost();
+  const day = view === 'day' ? findDay(dayId) : null;
+  clearTimeout(dockT);
+  if (day) {
+    h.innerHTML = `<div class="dock">${trailHTML(day)}<div id="restdock" class="restdock" data-kind="${dockKind()}">${restDockHTML()}</div></div>`;
+    h.classList.add('show');
+  } else if (h.firstChild) {
+    // it fades and sinks first, then goes
+    h.classList.remove('show');
+    dockT = setTimeout(() => { h.innerHTML = ''; }, 240);
+  }
 }
 
 // Confirm + recap in one card: the promise ("saves every tracked lift at the
@@ -2408,14 +2529,12 @@ function viewFinish(dayId) {
   const meta = [day.name];
   if (doneCt) meta.push(`${doneCt} of ${day.slots.length} done`);
   if (mins) meta.push(`${mins} min`);
-  // The ear grows on the way in: stem, kernels bottom to top, awns last,
-  // then a few loose kernels fall.
   return `
-    ${topbar('#/day/' + dayId)}
+    ${topbar('#/day/' + dayId, day.name)}
     <div class="finish-wrap">
       <div class="finish-hero">
-        <div class="earwrap">${barleySVG('barley grow ripen')}<span class="fall" aria-hidden="true"><i></i><i></i><i></i></span></div>
-        <div class="finish-line">Good work, Damiano</div>
+        <div class="earwrap">${barleySVG('barley fall')}</div>
+        <h1 class="finish-line">Good work, Damiano</h1>
         <div class="finish-meta">${esc(meta.join(' · '))}</div>
       </div>
       <div class="recap">
@@ -2424,8 +2543,10 @@ function viewFinish(dayId) {
         ${extras.length ? `<div class="recap-extra">${esc(extras.join(' · '))}</div>` : ''}
       </div>
       <textarea id="finishnote" rows="3" placeholder="Session note (optional)"></textarea>
-      <button class="finishbtn solid" data-action="finish-save" data-day="${day.id}">Save session</button>
-      <button class="discardbtn ${a ? '' : 'off'}" data-action="discard" data-day="${day.id}">Discard session</button>
+      <div>
+        <button class="finishbtn solid" data-action="finish-save" data-day="${day.id}">Save session</button>
+        <button class="discardbtn ${a ? '' : 'off'}" data-action="discard" data-day="${day.id}">Discard session</button>
+      </div>
     </div>`;
 }
 
@@ -2435,8 +2556,8 @@ function viewSettings() {
     `<button class="seg ${val === v ? 'on' : ''}" data-action="${name}" data-v="${v}">${label}</button>`
   ).join('');
   return `
-    ${topbar('#/')}
-    <div class="dayhead-name">Settings</div>
+    ${topbar('#/', 'Home')}
+    ${pageHead('Settings')}
     <div class="settings">
       <div class="group-head">Display</div>
       <div class="group">
@@ -2481,9 +2602,9 @@ function viewSettings() {
 
 function viewImport() {
   return `
-    ${topbar('#/settings')}
+    ${topbar('#/settings', 'Settings')}
+    ${pageHead('Import')}
     <div class="settings">
-      <div class="dayhead-name">Import</div>
       <p class="finish-hint">Paste a Damiano JSON export. Replaces everything.</p>
       <textarea id="importbox" rows="8" placeholder="{ … }"></textarea>
       <button class="finishbtn solid" data-action="import-load">Load</button>
@@ -2552,10 +2673,51 @@ function viewSlotEdit(dayId, slotId) {
 
 /* ============================== router ============================== */
 
+// Moving between pages. A still copy of the page being left (the ghost)
+// carries the motion so the real page can draw at once. Deeper pages slide
+// in over the page before, dimmed; Back slides them away. The session is a
+// sheet: it rises over Strength and drops away the moment you leave it.
+let lastView = null;
+let lastDepth = 0;
+let moveT = null;
+const DEPTH = { home: 0, strength: 1, notes: 1, phrase: 1, run: 1, lesson: 1, settings: 1, day: 2, import: 2, finish: 3, video: 3 };
+function navMotion(from, to, fromDepth, toDepth) {
+  if (!from || reducedMotion()) return null;
+  if (to === 'day' && fromDepth < toDepth) return 'in';
+  if ((from === 'day' || from === 'finish') && toDepth < 2) return 'out';
+  if (toDepth > fromDepth) return 'push';
+  if (toDepth < fromDepth) return 'pop';
+  return null;
+}
+function makeGhost(app, cls) {
+  const g = document.createElement('div');
+  g.className = 'ghost ' + cls;
+  g.setAttribute('aria-hidden', 'true');
+  // Players are swapped for plain boxes before the copy is parsed, so a
+  // ghost never starts loading a video of its own.
+  const still = app.innerHTML
+    .replace(/<video[\s\S]*?<\/video>/g, '<div class="ghost-box" style="aspect-ratio:16/9"></div>')
+    .replace(/<iframe[\s\S]*?<\/iframe>/g, '<div class="ghost-box lesson-video"></div>');
+  g.innerHTML = `<div class="ghost-page" data-view="${app.getAttribute('data-view') || ''}" style="transform:translateY(${-window.scrollY}px)">${still}</div>`;
+  g.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+  document.body.appendChild(g);
+  setTimeout(() => g.remove(), 620);
+  return g;
+}
+
 function render() {
   currentSlotId = null;
+  closeLiftSheet(true);
   const hash = location.hash || '#/';
   const parts = hash.replace(/^#\//, '').split('/');
+  const view = parts[0] || 'home';
+  const depth = view === 'notes' && parts[1] ? 2 : (DEPTH[view] != null ? DEPTH[view] : 0);
+  const motion = navMotion(lastView, view, lastDepth, depth);
+  lastView = view;
+  lastDepth = depth;
+  const app = $('#app');
+  const GHOST = { in: 'recede', out: 'drop', push: 'behind', pop: 'away' };
+  if (motion && app.innerHTML) makeGhost(app, GHOST[motion]);
   if ((parts[0] === 'day' || parts[0] === 'finish') && parts[1]) resumeDraft(parts[1]);
   let html = '';
   if (parts[0] === 'day' && parts[1]) html = viewDay(parts[1]);
@@ -2570,10 +2732,22 @@ function render() {
   else if (parts[0] === 'notes' && parts[1]) html = viewNote(decodeURIComponent(parts[1]));
   else if (parts[0] === 'notes') html = viewNotes();
   else html = viewHome();
-  const app = $('#app');
   app.setAttribute('data-view', parts[0] || 'home');
   app.innerHTML = html;
   window.scrollTo(0, 0);
+  renderDock(parts[0], parts[1]);
+  const ENTER = { in: 'sheet-in', out: 'emerge', push: 'push-in', pop: 'pop-in' };
+  app.classList.remove('sheet-in', 'emerge', 'push-in', 'pop-in');
+  clearTimeout(moveT);
+  if (motion) {
+    app.getBoundingClientRect();
+    app.classList.add(ENTER[motion]);
+    document.body.classList.add('moving');
+    moveT = setTimeout(() => {
+      app.classList.remove(ENTER[motion]);
+      document.body.classList.remove('moving');
+    }, 560);
+  } else document.body.classList.remove('moving');
   if (parts[0] === 'video') wireVideoView();
   if (parts[0] === 'run') wireRunView();
 }
@@ -2649,24 +2823,13 @@ document.addEventListener('click', (ev) => {
     window.scrollTo(0, y);
     return;
   }
-  if (action === 'expand') {
-    // One drawer open at a time keeps the list calm.
-    const id = t.getAttribute('data-slot');
-    const box = $(`[data-drawer="${id}"]`);
-    if (!box) return;
-    const opening = box.classList.contains('hidden');
-    document.querySelectorAll('[data-drawer]').forEach((d) => {
-      d.classList.add('hidden');
-      const c = d.closest('.slot');
-      if (c) { c.classList.remove('open'); const m = c.querySelector('.slot-main'); if (m) m.setAttribute('aria-expanded', 'false'); }
-    });
-    if (opening) {
-      box.classList.remove('hidden');
-      const card = box.closest('.slot');
-      card.classList.add('open');
-      card.querySelector('.slot-main').setAttribute('aria-expanded', 'true');
-    }
-    touchSlot(id);
+  if (action === 'expand') { openLiftSheet(t.getAttribute('data-slot')); return; }
+  if (action === 'sheet-close') { closeLiftSheet(); return; }
+  if (action === 'log-set') {
+    // The sheet's button is the ring by another name: same tap, same record.
+    const ring = $(`.ring[data-slot="${t.getAttribute('data-slot')}"]`);
+    closeLiftSheet();
+    if (ring) ring.click();
     return;
   }
   if (action === 'step') {
@@ -2767,10 +2930,7 @@ document.addEventListener('click', (ev) => {
     }
     t.outerHTML = ringHTML(slot, e);
     const fresh = $(`.ring[data-slot="${slotId}"]`);
-    if (fresh) {
-      fresh.classList.add('pop');
-      if (e.done) kernelBurst(fresh);
-    }
+    if (fresh) fresh.classList.add('pop');
     updateTrail(dayId);
     touchSlot(slotId);
     return;
@@ -2786,7 +2946,7 @@ document.addEventListener('click', (ev) => {
     e.rung = effectiveRung(dayId, slot) === name ? '' : name;
     save();
     const eff = effectiveRung(dayId, slot);
-    document.querySelectorAll(`[data-slotcard="${slotId}"] .rung`).forEach((el) => {
+    document.querySelectorAll(`.rung[data-slot="${slotId}"]`).forEach((el) => {
       el.classList.toggle('now', eff !== '' && el.getAttribute('data-rung') === eff);
     });
     refreshChip(dayId, slot);
@@ -3070,8 +3230,8 @@ patchProgram();
 quarantineAutoSessions();
 applyTheme();
 render();
-// The greeting plays as its own screen once per launch, from home only.
+// Home arrives once per launch: the page rises and the samara falls.
 // sessionStorage survives the self-reload into an update, not a relaunch.
 let greeted = false;
 try { greeted = sessionStorage.getItem('sr-greeted') === '1'; sessionStorage.setItem('sr-greeted', '1'); } catch (e) {}
-if (!greeted && (location.hash || '#/') === '#/') showSplash();
+if (!greeted && (location.hash || '#/') === '#/') playArrival();
