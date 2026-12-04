@@ -68,11 +68,13 @@
 .hs-voice .seg:disabled { opacity: 0.45; }
 
 /* Home with five doors: a little less air so it still fits one iPhone
-   screen (393 x 852 with the notch and home bar) without scrolling. */
+   screen (393 x 852 with the notch, the soft top edge and the home bar)
+   without scrolling. */
 #app[data-view="home"], .ghost-page[data-view="home"] { padding-bottom: calc(env(safe-area-inset-bottom) + 12px); }
-[data-view="home"] .greet { margin-bottom: 20px; }
-[data-view="home"] .hero-title { margin-top: 30px; }
-[data-view="home"] .door { min-height: 62px; padding: 8px 2px; }
+[data-view="home"] .topbar { margin-bottom: 2px; }
+[data-view="home"] .greet { margin: 4px 0 20px; }
+[data-view="home"] .hero-title { margin-top: 24px; }
+[data-view="home"] .door { min-height: 58px; padding: 6px 2px; }
 
 /* Home: the fifth door rises with the others */
 body.arrive .door:nth-child(5) { animation-delay: 210ms; }

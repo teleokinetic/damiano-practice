@@ -131,6 +131,10 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);        /* presses, fades */
   --gutter: 20px;
   --kb: 0px;                                     /* keyboard height, set by script */
+  /* Room under the status bar. iOS softens the top edge of a Home Screen app
+     (the blur you see when scrolling) about 40 pt below the clock, so pages
+     start clear of it and only scroll under it. */
+  --edge: calc(env(safe-area-inset-top, 0px) + 40px);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -204,7 +208,7 @@ body::before {
 #app, .ghost-page {
   max-width: 560px;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 6px) var(--gutter) calc(env(safe-area-inset-bottom) + 40px);
+  padding: var(--edge) var(--gutter) calc(env(safe-area-inset-bottom) + 40px);
 }
 #app { min-height: 100dvh; background: var(--bg); }
 /* The session keeps room for the floating rest dock. */
@@ -619,7 +623,7 @@ body.arrive .hero .barley { animation: samarafall 0.72s var(--spring-soft) 0.16s
 .sheet, .rp-sheet {
   position: fixed; left: 0; right: 0; bottom: var(--kb);
   max-width: 560px; margin: 0 auto;
-  max-height: calc(100dvh - var(--kb) - env(safe-area-inset-top) - 22px);
+  max-height: calc(100dvh - var(--kb) - var(--edge));
   background: var(--surface); border-radius: var(--r-sheet) var(--r-sheet) 0 0;
   box-shadow: var(--shadow-sheet);
   transform: translateY(105%);
@@ -971,7 +975,7 @@ body:has(.vid-busy) .rp-fab { display: none; }
    A small thing with news: it drops in from the top a little past its
    mark, and leaves plainly. */
 #toast {
-  position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 10px);
+  position: fixed; left: 50%; top: calc(var(--edge) + 4px);
   transform: translateX(-50%) translateY(-18px) scale(0.96);
   background: var(--float); color: var(--ink);
   box-shadow: var(--shadow-float), inset 0 0 0 0.5px var(--sep);
@@ -992,7 +996,7 @@ body:has(.vid-busy) .rp-fab { display: none; }
 .rp-fab {
   position: absolute; z-index: 25;
   right: max(14px, calc((100vw - 560px) / 2 + 14px));
-  top: calc(env(safe-area-inset-top) + 8px);
+  top: calc(var(--edge) + 2px);
   width: 40px; height: 40px; border-radius: 50%;
   display: grid; place-items: center; color: var(--grey);
 }
