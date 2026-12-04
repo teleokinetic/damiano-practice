@@ -10,7 +10,7 @@
 
 const STORE_KEY = 'damiano-state-v1';
 const V1_KEY = 'damiano-no-v1';        // read-only: migration source, never written
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.1.1';
 
 let state = null;
 
@@ -2747,6 +2747,10 @@ function render() {
     app.classList.add(ENTER[motion]);
     document.body.classList.add('moving');
     moveT = setTimeout(() => {
+      // The ghost goes first: once the page drops its motion class it also
+      // drops its z-index, and a ghost still there would sit on top of it
+      // for a few frames (the flash of the page you just left).
+      document.querySelectorAll('.ghost').forEach((g) => g.remove());
       app.classList.remove(ENTER[motion]);
       document.body.classList.remove('moving');
     }, 560);
